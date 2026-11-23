@@ -51,6 +51,21 @@ class QuoteTrackingTest extends TestCase
         $this->assertSame(7, $values['wfs_lead_source_id']);
     }
 
+    public function test_the_free_text_lead_source_reaches_the_odoo_quote(): void
+    {
+        $this->fakeOdoo();
+
+        $fields = \App\Support\QuoteAttribution::leadSourceText('  Billboard on I-75  ');
+        $this->estimate()->createOdooQuote(null, 'Fence App Quote', 5, null, null, 1, 12, $fields);
+
+        $values = $this->createdValues();
+
+        $this->assertSame('Billboard on I-75', $values['wfs_lead_source_text']);
+        $this->assertSame(12, $values['wfs_lead_source_id']);
+        $this->assertSame([], \App\Support\QuoteAttribution::leadSourceText(''));
+        $this->assertSame([], \App\Support\QuoteAttribution::leadSourceText(null));
+    }
+
     public function test_the_quote_stays_as_today_without_extra_fields(): void
     {
         $this->fakeOdoo();
