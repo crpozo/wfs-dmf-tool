@@ -435,11 +435,9 @@ class Estimate implements IteratorAggregate {
             $quoteData['pricelist_id'] = $this->resolveOdooPricelistId($pricelist);
         }        
 
-        // Optional: set salesperson at creation time.
-        // If this causes access issues, create first and update user_id after.
-        if ($salespersonId) {
-            $quoteData['user_id'] = $salespersonId;
-        }
+        // Set the salesperson at creation time. Public (guest) quotes go without one,
+        // so the Remote team assigns them in Odoo instead of the API user.
+        $quoteData['user_id'] = $salespersonId ?: false;
         
         $quoteResponse = Http::withHeaders($headers)
             ->timeout(60)
@@ -515,13 +513,18 @@ class Estimate implements IteratorAggregate {
         ];
     }
 
-    private function resolveOdooSalespersonId(?int $salespersonId): int
+    private function resolveOdooSalespersonId(?int $salespersonId): ?int
     {
         if ($salespersonId !== null) {
             return $salespersonId;
         }
 
         $user = Auth::user();
+
+        // Public quotes (no signed-in user) arrive without a salesperson.
+        if (!$user) {
+            return null;
+        }
         //$companyRole = strtolower(trim((string) ($user->company_role ?? '')));
         $accType = strtolower(trim((string) ($user->account_type ?? '')));
         

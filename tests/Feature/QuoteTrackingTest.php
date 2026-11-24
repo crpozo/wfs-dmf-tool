@@ -66,6 +66,25 @@ class QuoteTrackingTest extends TestCase
         $this->assertSame([], \App\Support\QuoteAttribution::leadSourceText(null));
     }
 
+    public function test_public_quotes_arrive_without_a_salesperson(): void
+    {
+        $this->fakeOdoo();
+        config(['services.odoo.user_id' => 174]);
+
+        $this->estimate()->createOdooQuote(null, 'Fence App Quote', null, null, null, 1, 7);
+
+        $this->assertFalse($this->createdValues()['user_id']);
+    }
+
+    public function test_a_given_salesperson_is_kept(): void
+    {
+        $this->fakeOdoo();
+
+        $this->estimate()->createOdooQuote(null, 'Fence App Quote', 5, null, null, 1, 7);
+
+        $this->assertSame(5, $this->createdValues()['user_id']);
+    }
+
     public function test_the_quote_stays_as_today_without_extra_fields(): void
     {
         $this->fakeOdoo();
