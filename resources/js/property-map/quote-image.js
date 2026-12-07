@@ -10,7 +10,7 @@
 import { createFitProjection, createProjection, gateSpan, lerp } from './geometry.js';
 import { layoutLabels } from './label-layout.js';
 import { describeLabels } from './labels.js';
-import { BRAND, THEMES } from './theme.js';
+import { BRAND, THEMES, WEIGHTS } from './theme.js';
 
 const OUTPUT_WIDTH = 1280;
 const UI_WIDTH = 640; // label sizes below are for an image this wide
@@ -81,15 +81,27 @@ function drawSides(context, sides, theme, scale) {
     context.setLineDash([]);
 }
 
+// Every gate, whatever its kind, is the same white stretch over its side; on a white
+// background the theme gives it an outline so the white shows.
 function drawGateStretches(context, gates, theme, scale) {
     context.lineCap = 'butt';
-    context.lineWidth = 7 * scale;
-    context.strokeStyle = theme.gate;
-    for (const gate of gates) {
+    const stroke = (gate, width, color) => {
+        context.lineWidth = width * scale;
+        context.strokeStyle = color;
         context.beginPath();
         context.moveTo(gate.from.x, gate.from.y);
         context.lineTo(gate.to.x, gate.to.y);
         context.stroke();
+    };
+    for (const gate of gates) {
+        if (theme.gateOutline) {
+            // Longer by the outline at each end, so the gate is closed all around.
+            const length = Math.hypot(gate.to.x - gate.from.x, gate.to.y - gate.from.y) || 1;
+            const extra = (WEIGHTS.gateOutline * scale) / length;
+            const closed = { from: lerp(gate.from, gate.to, -extra), to: lerp(gate.from, gate.to, 1 + extra) };
+            stroke(closed, WEIGHTS.gate + 2 * WEIGHTS.gateOutline, theme.gateOutline);
+        }
+        stroke(gate, WEIGHTS.gate, theme.gate);
     }
 }
 
@@ -354,7 +366,7 @@ function drawScaleBar(context, project, toPixels, area, scale) {
     const first = project.vertices[0];
     const metersPerWorldPixel = (156543.03392 * Math.cos((first.lat * Math.PI) / 180)) / 2 ** 20;
     const pixelsPerFoot = toPixels.scale / (metersPerWorldPixel * 3.28084);
-    const feet = SCALE_BAR_FEET.find((value) => value * pixelsPerFoot >= 60 * scale) ?? SCALE_BAR_FEET[SCALE_BAR_FEET.length - 1];
+    const feet = SCALE_BAR_FEET.find((value) => value * pixelsPerFoot >= 60 * scale) ?? SCALE_BAR_FEET.at(-1);
     const length = feet * pixelsPerFoot;
     const x = area.x + 16 * scale;
     const y = area.y + area.height - 16 * scale;
