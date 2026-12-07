@@ -83,6 +83,7 @@ class QuoteRequestController extends Controller
             $leadSourceId,
             config('services.odoo.send_attribution')
                 ? QuoteAttribution::odooFields($data['attribution'], $data['full_name'], $data['email'], $data['phone'] ?? null)
+                    + QuoteAttribution::leadSourceText($data['hear_about_us'] ?? null)
                 : []
         );
 

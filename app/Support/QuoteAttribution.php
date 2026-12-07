@@ -72,6 +72,20 @@ final class QuoteAttribution
         return $fields;
     }
 
+    /**
+     * The customer's own words for "how did you hear about us", for Odoo's
+     * wfs_lead_source_text. Sent only when there is text, so the list choice
+     * (wfs_lead_source_id) stays the only value otherwise.
+     *
+     * @return array<string, string>
+     */
+    public static function leadSourceText(?string $hearAboutUs): array
+    {
+        $text = self::text($hearAboutUs, 255);
+
+        return $text === '' ? [] : ['wfs_lead_source_text' => $text];
+    }
+
     private static function text(mixed $value, int $maxLength): string
     {
         if (!is_string($value)) {
